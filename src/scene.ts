@@ -29,7 +29,7 @@ export const motion = {
   fireworks: 10800,
   pendulum: 1.6,
   steam: 3.6,
-  particleFps: 32,
+  particleFps: 24,
   snow: 200,
   dust: 26,
   sparks: 12,

@@ -1,6 +1,6 @@
-import { useState, useRef, useLayoutEffect } from 'react'
+import { useRef, useLayoutEffect } from 'react'
 import type { PointerEvent as PE } from 'react'
-import { W, H, motion } from './scene'
+import { W, H, motion, scene } from './scene'
 type Point = { x: number; y: number }
 type View = Point & { k: number }
 const bound = (x: number, n: number) => Math.max(-n, Math.min(n, x))
@@ -28,44 +28,94 @@ function position(points: Map<number, Point>) {
       }
     : { ...a, d: 0 }
 }
-export function useCamera(welcome: boolean) {
-  const initial = () => ({ k: base(welcome), x: 0, y: 0 })
-  const [view, set] = useState<View>(initial)
+export function useCamera(welcome: boolean, counting: boolean) {
+  const world = useRef<HTMLDivElement>(null)
+  const view = useRef<View>({ x: 0, y: 0, k: 1 })
+  const frame = useRef(0)
+  function paint() {
+    frame.current = 0
+    const node = world.current
+    if (!node) return
+    const { x, y, k } = view.current
+    node.style.transform =
+      'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px) scale(' + k + ')'
+    if (!node.classList.contains('moving'))
+      node.style.setProperty('--hit', 44 / k + 'px')
+  }
+  function set(v: View, batch = false) {
+    view.current = v
+    if (batch) {
+      if (!frame.current) frame.current = requestAnimationFrame(paint)
+    } else {
+      cancelAnimationFrame(frame.current)
+      paint()
+    }
+  }
+  function frameClock() {
+    const k = base(false)
+    const [x, b, , h] = scene.clock
+    set(
+      clamp({
+        x: (W / 2 - x) * k,
+        y: (H / 2 - b + h / 2) * k - innerHeight * 0.18,
+        k,
+      }),
+    )
+  }
   const pointers = useRef(new Map<number, Point>()).current
   const tapTimer = useRef<number | undefined>(undefined)
   const drag = useRef(false),
     start = useRef({ x: 0, y: 0 })
-  const [moving, movingSet] = useState(false)
+  const countingNow = useRef(counting)
+  useLayoutEffect(() => {
+    countingNow.current = counting
+  }, [counting])
   useLayoutEffect(() => {
     function reset() {
-      set({ k: base(welcome), x: 0, y: 0 })
       pointers.clear()
-      movingSet(false)
+      world.current?.classList.remove('moving')
+      if (countingNow.current) frameClock()
+      else set({ k: base(welcome), x: 0, y: 0 })
     }
     reset()
     window.addEventListener('resize', reset)
-    return () => window.removeEventListener('resize', reset)
+    return () => {
+      window.removeEventListener('resize', reset)
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
+      clearTimeout(tapTimer.current)
+    }
   }, [welcome, pointers])
-  const zoom = (factor: number, p = { x: 0, y: 0 }, delta = { x: 0, y: 0 }) =>
-    set((old) => {
-      const k = Math.min(
-        Math.max(base(false), fit()) * motion.maximum,
-        Math.max(fit(), old.k * factor),
-      )
-      return clamp({
+  const zoom = (factor: number, p = { x: 0, y: 0 }, delta = { x: 0, y: 0 }) => {
+    const old = view.current
+    const k = Math.min(
+      Math.max(base(false), fit()) * motion.maximum,
+      Math.max(fit(), old.k * factor),
+    )
+    set(
+      clamp({
         k,
         x: p.x + ((old.x - p.x) * k) / old.k + delta.x,
         y: p.y + ((old.y - p.y) * k) / old.k + delta.y,
-      })
-    })
+      }),
+      true,
+    )
+  }
   function up(e: PE) {
     pointers.delete(e.pointerId)
-    if (!pointers.size) movingSet(false)
+    if (!pointers.size && drag.current) {
+      if (frame.current) {
+        cancelAnimationFrame(frame.current)
+        paint()
+      }
+      world.current?.classList.remove('moving')
+      paint()
+    }
   }
   const events = {
     onPointerDown(e: PE<HTMLDivElement>) {
       clearTimeout(tapTimer.current)
-      if (welcome || e.button !== 0) return
+      if (welcome || counting || e.button !== 0) return
       const p = { x: e.clientX, y: e.clientY }
       if (!pointers.size) {
         drag.current = false
@@ -82,7 +132,7 @@ export function useCamera(welcome: boolean) {
       )
         return
       drag.current = true
-      movingSet(true)
+      world.current?.classList.add('moving')
       e.currentTarget.setPointerCapture(e.pointerId)
       const prev = position(pointers)
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -116,7 +166,7 @@ export function useCamera(welcome: boolean) {
       if (drag.current && e.detail) e.stopPropagation()
     },
     onWheel(e: React.WheelEvent) {
-      if (!welcome && !e.ctrlKey)
+      if (!welcome && !counting && !e.ctrlKey)
         zoom(Math.exp(-e.deltaY * 0.001), {
           x: e.clientX - innerWidth / 2,
           y: e.clientY - innerHeight / 2,
@@ -124,11 +174,17 @@ export function useCamera(welcome: boolean) {
     },
   }
   const center = (x: number, y: number) =>
-    set((v) => clamp({ ...v, x: (W / 2 - x) * v.k, y: (H / 2 - y) * v.k }))
+    set(
+      clamp({
+        k: view.current.k,
+        x: (W / 2 - x) * view.current.k,
+        y: (H / 2 - y) * view.current.k,
+      }),
+    )
   return {
-    view,
+    world,
+    frameClock,
     events,
-    moving,
     zoom,
     center,
     reset: () => set({ x: 0, y: 0, k: fit() }),

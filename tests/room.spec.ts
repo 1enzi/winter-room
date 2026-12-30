@@ -113,3 +113,112 @@ test('Audio, reduced motion and keyboard', async ({ page }) => {
   await page.locator('#window').press('Enter')
   await expect(page.locator('dialog')).toContainText(letters.window.title)
 })
+test('Narrow screens keep the archive, toolbar and close button inside the frame', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (seen) =>
+      localStorage.setItem(
+        'winter-room-2027',
+        JSON.stringify({ seen, midnight: true }),
+      ),
+    ids,
+  )
+  await page.goto('./')
+  await page.locator('.enter').click()
+  const halos = await page
+    .locator('.object .sprite')
+    .evaluateAll(async (elements) =>
+      Promise.all(
+        elements.map(async (el) => {
+          const image = new Image()
+          image.src = getComputedStyle(el, '::before').backgroundImage.slice(
+            5,
+            -2,
+          )
+          await image.decode()
+          return image.naturalWidth
+        }),
+      ),
+    )
+  expect(halos).toHaveLength(8)
+  for (const width of [272, 280, 320, 344, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: width < 320 ? 548 : 754 })
+    const archive = page.locator('.archive')
+    const a = (await archive.boundingBox())!,
+      z = (await page.locator('.zooms').boundingBox())!
+    expect(a.x + a.width).toBeLessThan(z.x)
+    await archive.click()
+    const list = page.locator('.list button')
+    await expect(list).toHaveCount(9)
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === 'running' &&
+              a.effect?.getTiming().iterations === 1,
+          )
+          .map((a) => a.finished.catch(() => {})),
+      ),
+    )
+    expect(
+      await page
+        .locator('dialog')
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0)
+    expect(
+      await page
+        .locator('article')
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0)
+    const close = (await page.locator('.close').boundingBox())!,
+      trim = (await page.locator('article .trim').boundingBox())!
+    expect(trim.x + trim.width).toBeLessThan(close.x)
+    expect(
+      Math.abs(trim.y + trim.height / 2 - close.y - close.height / 2),
+    ).toBeLessThan(1)
+    expect(Math.abs(trim.x + trim.width / 2 - width / 2)).toBeLessThan(2)
+    expect(
+      await page
+        .locator('.world')
+        .evaluate(
+          (el) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter((a) => a.playState === 'running').length,
+        ),
+    ).toBe(0)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('dialog')).toHaveCount(0)
+  }
+})
+test('Countdown leaves the dial visible on a narrow phone and after rotation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 272, height: 548 })
+  await page.addInitScript(
+    (seen) =>
+      localStorage.setItem('winter-room-2027', JSON.stringify({ seen })),
+    ids.filter((id) => id !== 'gift'),
+  )
+  await page.goto('./')
+  await page.locator('.enter').click()
+  const status = page.getByRole('status')
+  await expect(status).toContainText(ui.ticking)
+  for (const [width, height] of [
+    [272, 548],
+    [740, 360],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(740)
+    const clock = (await page.locator('#clock').boundingBox())!,
+      banner = (await status.boundingBox())!
+    expect(clock.y + clock.height).toBeLessThan(banner.y)
+    expect(clock.x).toBeGreaterThanOrEqual(0)
+    expect(clock.x + clock.width).toBeLessThanOrEqual(width)
+    expect(banner.y + banner.height).toBeLessThanOrEqual(height)
+  }
+})

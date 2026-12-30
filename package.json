@@ -11,7 +11,8 @@
     "lint": "eslint src tests",
     "test": "node --experimental-strip-types --test tests/content.test.mjs",
     "content:validate": "npm test",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "bake": "node --experimental-strip-types tools/bake.mjs"
   },
   "dependencies": {
     "@fontsource/kurale": "6",

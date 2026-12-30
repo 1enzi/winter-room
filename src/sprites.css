@@ -1,3 +1,27 @@
+#tree {
+  --halo: url('/fx/tree.webp');
+}
+#mugs {
+  --halo: url('/fx/mugs.webp');
+}
+#globe {
+  --halo: url('/fx/globe.webp');
+}
+#clock {
+  --halo: url('/fx/clock.webp');
+}
+#book {
+  --halo: url('/fx/book.webp');
+}
+#gift {
+  --halo: url('/fx/gift.webp');
+}
+#lantern {
+  --halo: url('/fx/lantern.webp');
+}
+#chair {
+  --halo: url('/fx/chair.webp');
+}
 .object {
   position: absolute;
   display: block;
@@ -31,14 +55,20 @@
 .object.hidden {
   visibility: hidden;
 }
-.object .sprite {
+.object .sprite:before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  background: var(--halo) center/100% 100% no-repeat;
+  z-index: -1;
+  opacity: 0.22;
   animation: pulse var(--period) ease-in-out var(--delay) infinite alternate;
 }
 .object.seen {
   --a: 0.09;
   --b: 0.15;
 }
-.object.ready .sprite {
+.object.ready .sprite:before {
   animation: flame 1.4s infinite alternate ease-in-out;
 }
 .sprite,
@@ -57,8 +87,7 @@
   display: block;
 }
 .object .sprite img {
-  filter: drop-shadow(0 4px 4px #1b090b85);
-  transition: filter var(--hover);
+  position: relative;
 }
 .glass {
   background: radial-gradient(ellipse, #ffe2b716, transparent 76%);
@@ -96,8 +125,9 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
-.object:focus-visible .sprite img {
-  filter: drop-shadow(0 0 8px #ffd36c);
+.object:focus-visible .sprite:before {
+  animation: none;
+  opacity: 1;
 }
 @media (hover: hover) {
   .object:hover:enabled {
@@ -107,9 +137,10 @@
     opacity: 1;
     transform: translate(-50%, 0);
   }
-  .object:hover:enabled .sprite img {
-    filter: drop-shadow(0 0 4px #ffdc94) drop-shadow(0 0 12px #ffac31ac)
-      brightness(1.09);
+  .object:hover:enabled .sprite:before {
+    animation: none;
+    opacity: 1;
+    transition: opacity var(--hover);
   }
   #window:enabled:hover {
     z-index: 1 !important;
@@ -124,7 +155,7 @@
   position: absolute;
   display: block;
 }
-.tree i,
+.tree.focus i,
 .lantern:after {
   width: 10%;
   aspect-ratio: 1;
@@ -136,10 +167,10 @@
     #ff9b0d57 54%,
     transparent
   );
-  mix-blend-mode: screen;
+
   animation: shine ease-in-out alternate infinite;
 }
-.tree i:first-of-type {
+.tree.focus i:first-of-type {
   width: 28%;
 }
 .tree.focus i {
@@ -165,7 +196,7 @@
   top: 7%;
   border-left: 2cqw solid #ffe4ca8f;
   border-radius: 50%;
-  filter: blur(1.9cqw);
+  opacity: 0.38;
   animation: steam var(--steam) infinite ease-out;
 }
 .focus .steam {
@@ -292,14 +323,14 @@
 .count .face i:last-child {
   animation: tick var(--midnight) steps(5) both;
 }
-.count #clock .sprite {
+.count #clock .sprite:before {
   animation: flame 1s alternate infinite;
 }
-.lite .steam,
-.lite .object .sprite,
-.lite .tree i:nth-child(2n) {
+.lite .object:not(.ready) .sprite:before,
+.lite .tree .lights,
+.lite .glass {
   animation: none;
-  opacity: 1;
+  opacity: 0.25;
 }
 .lite .steam {
   display: none;
@@ -307,18 +338,18 @@
 @keyframes pulse {
   0%,
   45% {
-    filter: drop-shadow(0 0 4px rgb(255 165 48 / var(--a, 0.17)));
+    opacity: var(--a, 0.13);
   }
   100% {
-    filter: drop-shadow(0 0 9px rgb(255 163 51 / var(--b, 0.46)));
+    opacity: var(--b, 0.38);
   }
 }
 @keyframes flame {
   from {
-    filter: drop-shadow(0 0 8px #ffcc65);
+    opacity: 0.42;
   }
   to {
-    filter: drop-shadow(0 0 22px #ffae27) brightness(1.26);
+    opacity: 1;
   }
 }
 @keyframes shine {
@@ -335,7 +366,6 @@
   }
   16% {
     opacity: 1;
-    filter: brightness(2);
   }
   100% {
     opacity: 0.6;
@@ -419,9 +449,47 @@
 .off .gift.focus.opened .lid {
   transform: translate(8%, -24%) rotate(10deg);
 }
-.off .object.ready .sprite {
-  filter: drop-shadow(0 0 16px #ffbd51);
+.off .object.ready .sprite:before {
+  opacity: 1;
 }
 .off .tree i {
   opacity: 0.5;
+}
+
+.tree .lights {
+  inset: 0;
+  background: center/100% 100% no-repeat;
+  animation: shine 3s alternate ease-in-out infinite;
+}
+.tree .lights:nth-of-type(1) {
+  background-image: url('/fx/lights0.webp');
+}
+.tree .lights:nth-of-type(2) {
+  background-image: url('/fx/lights1.webp');
+  animation-delay: -2.1s;
+  animation-duration: 3.3s;
+}
+.tree .lights:nth-of-type(3) {
+  background-image: url('/fx/lights2.webp');
+  animation-delay: -4s;
+  animation-duration: 3.7s;
+}
+.globe-snow {
+  inset: 2% 2% 24%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.globe-snow i {
+  inset: -100% 0 0;
+  background:
+    radial-gradient(circle at 20% 14%, #fff 1px, transparent 1.5px),
+    radial-gradient(circle at 65% 48%, #fffc 1px, transparent 1.5px),
+    radial-gradient(circle at 44% 80%, #fff 1px, transparent 1.5px);
+  background-size: 50% 25%;
+  animation: drift 4.5s linear infinite;
+}
+@keyframes drift {
+  to {
+    transform: translateY(50%);
+  }
 }

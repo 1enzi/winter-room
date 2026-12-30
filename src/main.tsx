@@ -80,7 +80,7 @@ function App() {
   const [hint, hintSet] = useState(false)
   const [full, setFull] = useState(false)
   const [paused, pause] = useState(document.hidden)
-  const camera = useCamera(welcome)
+  const camera = useCamera(welcome, phase === 'count')
   const dialog = useRef<HTMLDialogElement>(null),
     portrait = useRef<HTMLDivElement>(null)
   const locked = phase === 'room' || phase === 'count',
@@ -132,7 +132,7 @@ function App() {
   }, [hint])
   useEffect(() => {
     if (!welcome && !panel && phase === 'room' && complete(seen)) {
-      camera.center(1313, 315)
+      camera.frameClock()
       phaseSet('count')
     }
   }, [welcome, panel, phase, seen])
@@ -226,7 +226,7 @@ function App() {
     hintSet(!seen.length)
     cue('tap', sound)
   }
-  const { k, x, y } = camera.view
+
   const title = waiting
     ? ui.wait
     : item
@@ -240,6 +240,7 @@ function App() {
         level,
         welcome ? 'welcome' : 'playing',
         paused ? 'paused' : '',
+        panel ? 'reading' : '',
         count ? 'count' : '',
         show ? 'show' : '',
       ].join(' ')}
@@ -253,22 +254,16 @@ function App() {
     >
       <div className="viewport" {...camera.events}>
         <div
-          className={'world' + (camera.moving ? ' moving' : '')}
-          style={vars({
-            width: W,
-            height: H,
-            transform:
-              'translate(-50%,-50%) translate(' +
-              x +
-              'px,' +
-              y +
-              'px) scale(' +
-              k +
-              ')',
-            '--hit': 44 / k + 'px',
-          })}
+          ref={camera.world}
+          className="world"
+          style={{ width: W, height: H }}
         >
-          <Atmosphere level={level} bright={!locked} celebrate={show} />
+          <Atmosphere
+            level={level}
+            bright={!locked}
+            celebrate={show}
+            frozen={!!panel || paused}
+          />
           {ids.map((id) => {
             const [cx, b, w, h, z, period] = scene[id]
             return (
@@ -352,45 +347,51 @@ function App() {
               <Settings />
             </button>
           </nav>
-          <button className="archive" onClick={() => select('archive')}>
-            <Mail />
-            {ui.archive}
-          </button>
-          <aside>
-            {!welcome && (
-              <div className="zooms">
+          <footer>
+            <button
+              aria-label={ui.archive}
+              className="archive"
+              onClick={() => select('archive')}
+            >
+              <Mail />
+              <span>{ui.archive}</span>
+            </button>
+            <aside>
+              {!welcome && (
+                <div className="zooms">
+                  <button
+                    aria-label={ui.less}
+                    onClick={() => camera.zoom(1 / motion.zoom)}
+                  >
+                    <Minus />
+                  </button>
+                  <button aria-label={ui.fit} onClick={camera.reset}>
+                    <Scan />
+                  </button>
+                  <button
+                    aria-label={ui.zoom}
+                    onClick={() => camera.zoom(motion.zoom)}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+              )}
+              {document.fullscreenEnabled && (
                 <button
-                  aria-label={ui.less}
-                  onClick={() => camera.zoom(1 / motion.zoom)}
+                  aria-label={full ? ui.shrink : ui.expand}
+                  onClick={() => {
+                    void (
+                      full
+                        ? document.exitFullscreen()
+                        : document.documentElement.requestFullscreen()
+                    ).catch(() => {})
+                  }}
                 >
-                  <Minus />
+                  {full ? <Minimize /> : <Maximize />}
                 </button>
-                <button aria-label={ui.fit} onClick={camera.reset}>
-                  <Scan />
-                </button>
-                <button
-                  aria-label={ui.zoom}
-                  onClick={() => camera.zoom(motion.zoom)}
-                >
-                  <Plus />
-                </button>
-              </div>
-            )}
-            {document.fullscreenEnabled && (
-              <button
-                aria-label={full ? ui.shrink : ui.expand}
-                onClick={() => {
-                  void (
-                    full
-                      ? document.exitFullscreen()
-                      : document.documentElement.requestFullscreen()
-                  ).catch(() => {})
-                }}
-              >
-                {full ? <Minimize /> : <Maximize />}
-              </button>
-            )}
-          </aside>
+              )}
+            </aside>
+          </footer>
           {hint && (
             <div className="hint">
               {ui.hint}
@@ -436,10 +437,12 @@ function App() {
               </div>
             )}
             <article>
-              <button className="close" aria-label={ui.close} onClick={close}>
-                <X />
-              </button>
-              <Trim />
+              <div className="letter-head">
+                <button className="close" aria-label={ui.close} onClick={close}>
+                  <X />
+                </button>
+                <Trim />
+              </div>
               <h2 id="title">{title}</h2>
               {item ? (
                 <>
@@ -454,7 +457,7 @@ function App() {
                     {seen.map((id) => (
                       <button key={id} onClick={() => select(id)}>
                         <img alt="" src={art(id)} />
-                        {letters[id].name}
+                        <span>{letters[id].name}</span>
                         <ChevronRight />
                       </button>
                     ))}

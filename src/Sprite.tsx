@@ -36,7 +36,7 @@ export function Sprite({
     id === 'globe'
       ? focus
         ? 40
-        : 12
+        : 0
       : id === 'gift' && opened && focus
         ? 22
         : 0
@@ -47,25 +47,39 @@ export function Sprite({
       }
     >
       <img src={art(id)} alt="" draggable={false} />
+      {id === 'globe' && !focus && (
+        <span className="globe-snow">
+          <i />
+        </span>
+      )}
       {id === 'mugs' &&
-        Array.from({ length: 6 }, (_, i) => (
+        Array.from({ length: focus ? 6 : 2 }, (_, i) => (
           <i
             className="steam"
             key={i}
             style={vars({
-              left: (i < 3 ? 23 : 62) + (i % 3) * 5 + '%',
+              left:
+                (focus ? (i < 3 ? 23 : 62) + (i % 3) * 5 : 26 + 39 * i) + '%',
               animationDelay: -i * 0.638 + 's',
             })}
           />
         ))}
+      {id === 'tree' && !focus && (
+        <>
+          <i className="lights" />
+          <i className="lights" />
+          <i className="lights" />
+        </>
+      )}
       {id === 'tree' &&
+        focus &&
         treeLights.map(([x, y], i) => (
           <i
             key={i}
             style={vars({
               left: x + '%',
               top: y + '%',
-              animationDelay: (focus ? i * 0.065 + 0.34 : -i * 0.7) + 's',
+              animationDelay: i * 0.065 + 0.34 + 's',
               animationDuration: motion.breath + (i % 4) * 0.36 + 's',
             })}
           />
