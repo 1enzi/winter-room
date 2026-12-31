@@ -21,7 +21,7 @@ export const scene = {
 >
 // This link is scenery. Only entries in scene unlock letters.
 export const recordPlayer = {
-  name: 'Проигрыватель · Яндекс Музыка',
+  name: 'Проигрыватель',
   url: 'https://music.yandex.com/playlists/f8648470-01f1-f5dc-ade6-a6c79529b516?utm_source=web&utm_medium=copy_link',
   image: './art/vinyl.png',
   x: 1347,
