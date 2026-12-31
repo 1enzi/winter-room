@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { letters, ui } from '../src/content'
-import { ids } from '../src/scene'
+import { ids, recordPlayer } from '../src/scene'
 test('All letters, midnight, gift, local progress and rereading', async ({
   page,
 }) => {
@@ -141,7 +141,7 @@ test('Narrow screens keep the archive, toolbar and close button inside the frame
         }),
       ),
     )
-  expect(halos).toHaveLength(8)
+  expect(halos).toHaveLength(ids.length) // All except the window, plus the player.
   for (const width of [272, 280, 320, 344, 360, 390, 430]) {
     await page.setViewportSize({ width, height: width < 320 ? 548 : 754 })
     const archive = page.locator('.archive')
@@ -221,4 +221,83 @@ test('Countdown leaves the dial visible on a narrow phone and after rotation', a
     expect(clock.x + clock.width).toBeLessThanOrEqual(width)
     expect(banner.y + banner.height).toBeLessThanOrEqual(height)
   }
+})
+
+test('Record player opens the external playlist without adding a letter', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://music.yandex.com/**', (route) =>
+    route.fulfill({ body: 'playlist' }),
+  )
+  await page.goto('./')
+  const vinyl = page.locator('#vinyl')
+  await expect(vinyl).not.toHaveAttribute('href')
+  await page.locator('.enter').click()
+  await expect(vinyl).toHaveAttribute('href', recordPlayer.url)
+  const popup = context.waitForEvent('page')
+  await vinyl.click()
+  const external = await popup
+  await expect(external).toHaveURL(recordPlayer.url)
+  await external.close()
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await page.locator('.archive').click()
+  await expect(page.locator('dialog')).toContainText(ui.empty)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await page.locator('#gift').click()
+  await expect(page.locator('dialog')).toContainText(ui.wait)
+})
+test('Fireplace is lazy, seamless, and obeys the sound switch', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createBufferSource
+    AudioContext.prototype.createBufferSource = function () {
+      const source = create.call(this)
+      const start = source.start.bind(source)
+      source.start = (...args) => {
+        start(...args)
+        const samples = source.buffer!.getChannelData(0)
+        document.body.dataset.fire = String(
+          source.loop &&
+            source.buffer!.duration > 10 &&
+            Math.abs(samples[0] - samples[samples.length - 1]) < 0.05,
+        )
+      }
+      source.onended = () => {
+        document.body.dataset.fire = 'stopped'
+      }
+      return source
+    }
+  })
+  let requests = 0
+  page.on('request', (req) => {
+    if (req.url().endsWith('/audio/fire.mp3')) requests++
+  })
+  await page.goto('./')
+  await page.locator('.enter').click()
+  expect(requests).toBe(0)
+  await page.getByLabel(ui.enable).click()
+  await expect(page.locator('body')).toHaveAttribute('data-fire', 'true')
+  await page.getByLabel(ui.mute).click()
+  await expect(page.locator('body')).toHaveAttribute('data-fire', 'stopped')
+  await page.getByLabel(ui.enable).click()
+  await expect(page.locator('body')).toHaveAttribute('data-fire', 'true')
+  expect(requests).toBe(1)
+})
+test('A mirrored tree keeps its lights, silhouette and archive thumbnail together', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.locator('.enter').click()
+  const mirror = 'matrix(-1, 0, 0, 1, 0, 0)'
+  await expect(page.locator('#tree .tree')).toHaveCSS('transform', mirror)
+  await expect(page.locator('#tree .tree .lights')).toHaveCount(3)
+  await page.locator('#tree').click()
+  await expect(page.locator('.portrait .tree')).toHaveCSS('transform', mirror)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await page.locator('.archive').click()
+  await expect(page.locator('.tree-thumbnail')).toHaveCSS('transform', mirror)
 })

@@ -9,8 +9,8 @@ export const scene = {
   window: [650, 508, 608, 296, 1, 5.7],
   clock: [1313, 379, 111, 178, 2, 5.2],
   globe: [478, 515, 76, 89, 3, 4.5],
-  tree: [1010, 646, 350, 502, 4, 6.4],
-  chair: [1215, 720, 284, 285, 5, 4.8],
+  tree: [991, 646, 350, 502, 4, 6.4],
+  chair: [1176, 715, 284, 285, 5, 4.8],
   lantern: [119, 642, 82, 135, 6, 3.7],
   mugs: [692, 689, 111, 61, 7, 4.2],
   book: [824, 694, 127, 59, 8, 5.4],
@@ -19,6 +19,17 @@ export const scene = {
   Item,
   readonly [number, number, number, number, number, number]
 >
+// This link is scenery. Only entries in scene unlock letters.
+export const recordPlayer = {
+  name: 'Проигрыватель · Яндекс Музыка',
+  url: 'https://music.yandex.com/playlists/f8648470-01f1-f5dc-ade6-a6c79529b516?utm_source=web&utm_medium=copy_link',
+  image: './art/vinyl.png',
+  x: 1347,
+  bottom: 763,
+  width: 212,
+  height: 231,
+  z: 10,
+}
 export const ids = Object.keys(scene) as Item[]
 export const complete = (seen: Item[]) =>
   ids.every((id) => id === 'gift' || seen.includes(id))
@@ -79,26 +90,31 @@ export const candles = [
   [1146, 306],
 ]
 export const treeLights = [
-  [48, 6],
-  [52, 26],
-  [36, 31],
-  [46, 31],
-  [57, 35],
-  [62, 35],
-  [40, 44],
-  [73, 50],
-  [26, 53],
-  [36, 53],
-  [42, 55],
-  [50, 57],
-  [56, 57],
-  [66, 59],
-  [74, 62],
-  [81, 59],
-  [28, 65],
-  [39, 68],
-  [53, 72],
-  [70, 68],
+  [48.2, 6.5],
+  [53.1, 19.9],
+  [45.5, 22.6],
+  [53.2, 25.9],
+  [36.1, 31.6],
+  [40, 32.3],
+  [46.7, 31.3],
+  [56.8, 35.2],
+  [62.4, 34.9],
+  [40.3, 43.7],
+  [62.2, 47.6],
+  [73.3, 49.4],
+  [26.1, 52.2],
+  [36.2, 53],
+  [42.3, 53.9],
+  [50.3, 56.3],
+  [56.2, 56.5],
+  [66.9, 58.4],
+  [81.3, 58.8],
+  [73.9, 61.6],
+  [28.4, 63.9],
+  [38.7, 67.4],
+  [53.5, 71.5],
+  [67.3, 68.6],
+  [71.3, 67.4],
 ]
 // Trace each pane separately to keep snow behind curtains, beams and plants.
 export const panes = [

@@ -147,7 +147,7 @@ export function useCamera(welcome: boolean, counting: boolean) {
       // Chrome can suppress the first synthetic click immediately after a swipe.
       const target =
         e.target instanceof Element
-          ? e.target.closest<HTMLButtonElement>('.object')
+          ? e.target.closest<HTMLElement>('.object')
           : null
       if (
         e.pointerType === 'touch' &&
@@ -163,7 +163,10 @@ export function useCamera(welcome: boolean, counting: boolean) {
     onPointerLeave: up,
     onClickCapture(e: React.MouseEvent) {
       clearTimeout(tapTimer.current)
-      if (drag.current && e.detail) e.stopPropagation()
+      if (drag.current && e.detail) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
     },
     onWheel(e: React.WheelEvent) {
       if (!welcome && !counting && !e.ctrlKey)

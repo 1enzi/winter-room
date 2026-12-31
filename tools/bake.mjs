@@ -1,7 +1,7 @@
 // Render tiny transparent lighting maps offline using the same browser as the tests.
 import { chromium } from '@playwright/test'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
-import { scene, treeLights, ids } from '../src/scene.ts'
+import { scene, treeLights, ids, recordPlayer } from '../src/scene.ts'
 const browser = await chromium.launch({
   channel: process.env.CHROME ? 'chrome' : undefined,
 })
@@ -14,11 +14,14 @@ try {
       Buffer.from(url.split(',')[1], 'base64'),
     )
   }
-  for (const id of ids.filter((key) => key !== 'window')) {
+  for (const id of [...ids.filter((key) => key !== 'window'), 'vinyl']) {
     const src =
       'data:image/png;base64,' +
       (await readFile('public/art/' + id + '.png')).toString('base64')
-    const [, , width, height] = scene[id]
+    const [, , width, height] =
+      id === 'vinyl'
+        ? [0, 0, recordPlayer.width, recordPlayer.height]
+        : scene[id]
     const map = await page.evaluate(
       async ({ src, width, height }) => {
         const image = new Image()

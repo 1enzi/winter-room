@@ -20,11 +20,11 @@ import '@fontsource/pt-sans/cyrillic-400.css'
 import '@fontsource/pt-sans/latin-400.css'
 import './styles.css'
 import { letters, ui, type Item } from './content'
-import { W, H, scene, complete, ids, art, motion } from './scene'
+import { W, H, scene, recordPlayer, complete, ids, art, motion } from './scene'
 import { Atmosphere, type Level } from './Atmosphere'
 import { Sprite, vars } from './Sprite'
 import { useCamera } from './camera'
-import { cue } from './audio'
+import { cue, fireplace } from './audio'
 
 type Panel = Item | 'settings' | 'archive'
 const key = 'winter-room-2027'
@@ -71,6 +71,7 @@ function App() {
   const [welcome, setWelcome] = useState(true)
   const [seen, setSeen] = useState<Item[]>(startingItems)
   const [sound, setSound] = useState(saved.sound === true)
+  const soundStarted = useRef(false)
   const [level, setLevel] = useState<Level>(startingLevel)
   const [panel, open] = useState<Panel | null>(null)
   const [closing, setClosing] = useState(false)
@@ -100,7 +101,7 @@ function App() {
     }
   }, [seen, sound, level, locked])
   useEffect(() => {
-    const urls = new Set(ids.map(art))
+    const urls = new Set([...ids.map(art), recordPlayer.image])
     Promise.all([
       ...Array.from(urls, (url) => {
         const img = new Image()
@@ -125,6 +126,9 @@ function App() {
       document.removeEventListener('fullscreenchange', fullscreen)
     }
   }, [])
+  useEffect(() => {
+    if (soundStarted.current) void fireplace(sound && !paused)
+  }, [sound, paused])
   useEffect(() => {
     if (!hint) return
     const id = setTimeout(() => hintSet(false), motion.hint)
@@ -218,10 +222,14 @@ function App() {
     )
   }, [panel, closing])
   function toggleSound() {
+    soundStarted.current = true
+    void fireplace(!sound)
     setSound(!sound)
     cue('tap', !sound)
   }
   function enter() {
+    soundStarted.current = true
+    void fireplace(sound)
     setWelcome(false)
     hintSet(!seen.length)
     cue('tap', sound)
@@ -264,6 +272,37 @@ function App() {
             celebrate={show}
             frozen={!!panel || paused}
           />
+          <a
+            id="vinyl"
+            className="object"
+            href={welcome || count ? undefined : recordPlayer.url}
+            inert={welcome || count}
+            draggable={false}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={recordPlayer.name}
+            style={vars({
+              width: recordPlayer.width,
+              height: recordPlayer.height,
+              left: recordPlayer.x - recordPlayer.width / 2,
+              top: recordPlayer.bottom - recordPlayer.height,
+              zIndex: recordPlayer.z,
+              '--period': '5.5s',
+              '--delay': '-1s',
+            })}
+            onFocus={(e) => {
+              if (e.currentTarget.matches(':focus-visible') && !panel)
+                camera.center(
+                  recordPlayer.x,
+                  recordPlayer.bottom - recordPlayer.height / 2,
+                )
+            }}
+          >
+            <span className="sprite vinyl">
+              <img src={recordPlayer.image} alt="" draggable={false} />
+            </span>
+            <span className="tooltip">{recordPlayer.name}</span>
+          </a>
           {ids.map((id) => {
             const [cx, b, w, h, z, period] = scene[id]
             return (
@@ -456,7 +495,11 @@ function App() {
                   <div className="list">
                     {seen.map((id) => (
                       <button key={id} onClick={() => select(id)}>
-                        <img alt="" src={art(id)} />
+                        <img
+                          alt=""
+                          className={id + '-thumbnail'}
+                          src={art(id)}
+                        />
                         <span>{letters[id].name}</span>
                         <ChevronRight />
                       </button>

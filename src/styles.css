@@ -1,5 +1,6 @@
 @import './sprites.css';
 :root {
+  color-scheme: only light;
   font-family: 'PT Sans', sans-serif;
   color: #fff1ce;
   --gold: #ffd78d;
