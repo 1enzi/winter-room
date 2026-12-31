@@ -1,0 +1,250 @@
+.garland,
+.garland i,
+.print,
+.cord,
+.snapshot,
+.frame,
+.paper,
+.swing {
+  position: absolute;
+}
+.garland,
+.garland * {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cord,
+.frame,
+.swing,
+.paper {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.garland i {
+  width: 6%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    #fffad0 5%,
+    #ffbd5688 32%,
+    #ff980000 95%
+  );
+  animation: shine ease-in-out infinite alternate;
+}
+.print {
+  pointer-events: auto;
+  touch-action: none;
+}
+.print:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  transform: translate(-50%, -50%);
+  width: max(100%, min(112px, var(--hit)));
+  height: max(90%, var(--hit));
+}
+.print.lifted .swing {
+  visibility: hidden;
+}
+.print:enabled:active {
+  scale: 0.97;
+}
+.swing {
+  animation: sway infinite ease-in-out;
+}
+.snapshot {
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  background: #452d25;
+}
+.paper {
+  transition:
+    transform var(--hover),
+    filter var(--hover);
+  transform-origin: center 20%;
+}
+.print:focus-visible .paper {
+  transform: scale(1.045);
+  filter: drop-shadow(0 0 7px #ffc34f);
+}
+@media (hover: hover) {
+  .print:enabled:hover .paper {
+    transform: scale(1.045);
+    filter: drop-shadow(0 0 7px #ffbd56) drop-shadow(0 0 3px #ffdd9c);
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-1.9deg);
+  }
+  50% {
+    transform: rotate(1.9deg);
+  }
+}
+.lite .swing,
+.lite .garland i {
+  animation: none;
+}
+nav button[aria-pressed='true'].help-mode {
+  background: #783225;
+  border-color: #ffd687;
+  box-shadow: 0 0 12px #ffac4677;
+}
+.world .object.marked .sprite:before {
+  animation: none;
+  opacity: 1;
+}
+.world .object.marked .sprite img,
+.garland.outlined .paper,
+.garland.outlined .cord {
+  filter: drop-shadow(0 0 3px #fff3a3) drop-shadow(0 0 8px #ffad2b);
+}
+#window.marked .glass {
+  animation: none;
+  opacity: 1;
+  background: radial-gradient(ellipse, #ffd67a1f 35%, #ffc86370 82%, #fff2bdcc);
+  box-shadow: inset 0 0 16px 6px #ffc04a;
+}
+#window.marked {
+  filter: drop-shadow(0 0 6px #ffc757);
+}
+#window.marked .glass:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffe397;
+  clip-path: polygon(
+    evenodd,
+    12% 0,
+    92% 8%,
+    100% 60%,
+    100% 100%,
+    0 100%,
+    0 60%,
+    12% 0,
+    12.5% 1.5%,
+    0.7% 60%,
+    0.7% 98.5%,
+    99.3% 98.5%,
+    99.3% 60%,
+    91.5% 9.4%,
+    12.5% 1.5%
+  );
+}
+.viewer[open] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 18px;
+  padding: max(54px, env(safe-area-inset-top)) 12px
+    max(20px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+.viewer::backdrop {
+  background: #0d0714db;
+}
+.photo-card {
+  --mat: clamp(7px, 1.3vmin, 14px);
+  height: min(
+    80dvh,
+    calc(100dvh - 150px - env(safe-area-inset-bottom)),
+    calc((100vw - 48px) * 4 / 3)
+  );
+  aspect-ratio: 3/4;
+  position: relative;
+  touch-action: pinch-zoom;
+  background: #ffe6be;
+  box-shadow:
+    0 0 0 var(--mat) #ffe6be,
+    0 0 0 calc(var(--mat) + 2px) #9c6234,
+    0 12px 50px #070410aa;
+}
+.photo-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: fade 0.22s both;
+}
+.viewer button,
+.photo-controls {
+  color: var(--gold);
+  background: #27161af5;
+  border: 1px solid var(--frame);
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #170e13;
+}
+.viewer button {
+  touch-action: manipulation;
+  height: 44px;
+  width: 44px;
+}
+.photo-close {
+  position: absolute;
+  right: max(var(--edge), env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+}
+.photo-controls,
+.photo-controls span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.photo-controls {
+  margin-top: 6px;
+}
+.photo-controls span {
+  gap: 12px;
+  padding: 0 20px;
+}
+.photo-controls i {
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #896243;
+}
+.photo-controls .active {
+  background: #fff0b2;
+  box-shadow: 0 0 8px #ffa333;
+}
+.viewer button:hover {
+  color: #fff4c8;
+  background: #6a3524;
+}
+.viewer.closing button,
+.viewer.closing .photo-controls {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (orientation: landscape) and (max-height: 630px) {
+  .viewer[open] {
+    padding: 20px;
+  }
+  .photo-card {
+    height: calc(100dvh - 46px);
+  }
+  .photo-controls {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: min(94%, calc(75dvh + 140px));
+    transform: translate(-50%, -50%);
+    justify-content: space-between;
+    pointer-events: none;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .photo-controls button {
+    pointer-events: auto;
+  }
+  .photo-controls span {
+    display: none;
+  }
+}

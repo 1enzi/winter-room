@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { labels, photoPath } from '../src/photoConfig'
 import { letters, ui } from '../src/content'
 import { ids, recordPlayer } from '../src/scene'
 test('All letters, midnight, gift, local progress and rereading', async ({
@@ -19,7 +20,9 @@ test('All letters, midnight, gift, local progress and rereading', async ({
   await expect(message).toContainText(ui.wait)
   await close()
   for (const id of ids.filter((id) => id !== 'gift')) {
-    await page.locator('#' + id).click()
+    if (id === 'window')
+      await page.locator('#window').click({ position: { x: 75, y: 36 } })
+    else await page.locator('#' + id).click()
     await expect(message).toContainText(letters[id].title)
     await close()
   }
@@ -235,11 +238,14 @@ test('Record player opens the external playlist without adding a letter', async 
   await expect(vinyl).not.toHaveAttribute('href')
   await page.locator('.enter').click()
   await expect(vinyl).toHaveAttribute('href', recordPlayer.url)
+  await page.locator('.help-mode').click()
+  await expect(vinyl).toHaveClass(/marked/)
   const popup = context.waitForEvent('page')
   await vinyl.click()
   const external = await popup
   await expect(external).toHaveURL(recordPlayer.url)
   await external.close()
+  await expect(vinyl).not.toHaveClass(/marked/)
   await expect(page.locator('dialog')).toHaveCount(0)
   await page.locator('.archive').click()
   await expect(page.locator('dialog')).toContainText(ui.empty)
@@ -300,4 +306,97 @@ test('A mirrored tree keeps its lights, silhouette and archive thumbnail togethe
   await expect(page.locator('dialog')).toHaveCount(0)
   await page.locator('.archive').click()
   await expect(page.locator('.tree-thumbnail')).toHaveCSS('transform', mirror)
+})
+
+test('Photo gallery and hints keep separate progress from letters', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.locator('.enter').click()
+  const help = page.getByRole('button', { name: labels.hints })
+  await help.click()
+  await expect(page.locator('#gift')).not.toHaveClass(/marked/)
+  await expect(page.locator('.object.marked')).toHaveCount(9)
+  await expect(page.locator('#window')).toHaveClass(/marked/)
+  await expect(page.locator('.garland')).toHaveClass(/outlined/)
+  await help.click()
+  await expect(page.locator('.marked,.outlined')).toHaveCount(0)
+  await help.click()
+  await page.locator('#print-0').click()
+  const photo = page.locator('.photo-card img')
+  await expect(photo).toHaveAttribute('src', photoPath(0))
+  await page.keyboard.press('ArrowLeft')
+  await expect(photo).toHaveAttribute('src', photoPath(4))
+  await page.getByLabel(labels.next).click()
+  await expect(photo).toHaveAttribute('src', photoPath(0))
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await expect(page.locator('.garland')).not.toHaveClass(/outlined/)
+  await expect(page.locator('#window')).toHaveClass(/marked/)
+  await page.locator('#window').click({ position: { x: 75, y: 36 } })
+  await expect(page.locator('#window')).not.toHaveClass(/marked/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await page.reload()
+  await page.locator('.enter').click()
+  await help.click()
+  await expect(page.locator('.garland')).not.toHaveClass(/outlined/)
+  await expect(page.locator('#window')).not.toHaveClass(/marked/)
+  await expect(page.locator('.object.marked')).toHaveCount(8)
+  await page.locator('#print-3').click()
+  await expect(photo).toHaveAttribute('src', photoPath(3))
+  await page.getByLabel(ui.close).click()
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await page.locator('.archive').click()
+  await expect(page.locator('.list button')).toHaveCount(1)
+})
+test('Mobile gallery handles swipe, rotation and completion with motion off', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 320, height: 640 },
+    baseURL,
+  })
+  const page = await context.newPage()
+  await page.addInitScript(
+    (seen) =>
+      localStorage.setItem(
+        'winter-room-2027',
+        JSON.stringify({ seen, midnight: true, vinylSeen: true, level: 'off' }),
+      ),
+    ids,
+  )
+  await page.goto('./')
+  await page.locator('.enter').tap()
+  await page.locator('.help-mode').tap()
+  await expect(page.locator('.garland')).toHaveClass(/outlined/)
+  await expect(page.locator('.marked')).toHaveCount(0)
+  await page.locator('#print-4').tap()
+  const photo = page.locator('.photo-card img')
+  await expect(photo).toHaveAttribute('src', photoPath(4))
+  await expect(photo).toBeInViewport({ ratio: 0.99 })
+  const client = await context.newCDPSession(page)
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 240, y: 295 }],
+  })
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: 75, y: 295 }],
+  })
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+  await expect(photo).toHaveAttribute('src', photoPath(0))
+  await page.setViewportSize({ width: 640, height: 320 })
+  await expect(photo).toBeInViewport({ ratio: 0.99 })
+  await page.getByLabel(labels.previous).tap()
+  await expect(photo).toHaveAttribute('src', photoPath(4))
+  await page.getByLabel(ui.close).tap()
+  await expect(page.getByRole('status')).toHaveText(labels.done)
+  await context.close()
 })

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import {
   Settings,
+  CircleHelp,
   Volume2,
   VolumeX,
   Maximize,
@@ -25,6 +26,8 @@ import { Atmosphere, type Level } from './Atmosphere'
 import { Sprite, vars } from './Sprite'
 import { useCamera } from './camera'
 import { cue, fireplace } from './audio'
+import { Garland, Viewer } from './Gallery'
+import { photos, photoPath, framePath, garland, labels } from './photoConfig'
 
 type Panel = Item | 'settings' | 'archive'
 const key = 'winter-room-2027'
@@ -79,6 +82,10 @@ function App() {
     saved.midnight && complete(startingItems) ? 'done' : 'room',
   )
   const [hint, hintSet] = useState(false)
+  const [photo, setPhoto] = useState<number | null>(null)
+  const [gallerySeen, seeGallery] = useState(saved.gallerySeen === true)
+  const [vinylSeen, seeVinyl] = useState(saved.vinylSeen === true)
+  const [help, setHelp] = useState(false)
   const [full, setFull] = useState(false)
   const [paused, pause] = useState(document.hidden)
   const camera = useCamera(welcome, phase === 'count')
@@ -92,16 +99,32 @@ function App() {
   const waiting = item === 'gift' && locked
   const lastButton = useRef<HTMLElement | null>(null)
   const fly = level === 'off' ? 0 : motion.flight
-  const data = { seen, sound, level, midnight: !locked }
+  const viewing = !!panel || photo !== null
+  const available = (id: Item) =>
+    !seen.includes(id) && (id !== 'gift' || !locked)
+  const allSeen = gallerySeen && vinylSeen && !ids.some(available)
+  const doneNotice = help && allSeen && !viewing && phase === 'done'
+  useEffect(() => {
+    if (!doneNotice) return
+    const timer = setTimeout(() => setHelp(false), motion.hint)
+    return () => clearTimeout(timer)
+  }, [doneNotice])
+  const data = { seen, sound, level, midnight: !locked, gallerySeen, vinylSeen }
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(data))
     } catch {
       /* Session-only progress */
     }
-  }, [seen, sound, level, locked])
+  }, [seen, sound, level, locked, gallerySeen, vinylSeen])
   useEffect(() => {
-    const urls = new Set([...ids.map(art), recordPlayer.image])
+    const urls = new Set([
+      ...ids.map(art),
+      recordPlayer.image,
+      garland.cord,
+      ...photos.map((_, i) => framePath(i)),
+      ...photos.map((_, i) => photoPath(i)),
+    ])
     Promise.all([
       ...Array.from(urls, (url) => {
         const img = new Image()
@@ -135,11 +158,11 @@ function App() {
     return () => clearTimeout(id)
   }, [hint])
   useEffect(() => {
-    if (!welcome && !panel && phase === 'room' && complete(seen)) {
+    if (!welcome && !viewing && phase === 'room' && complete(seen)) {
       camera.frameClock()
       phaseSet('count')
     }
-  }, [welcome, panel, phase, seen])
+  }, [welcome, viewing, phase, seen])
   useEffect(() => {
     if (paused || (!count && !show)) return
     if (count) cue('tick', sound)
@@ -231,7 +254,7 @@ function App() {
     soundStarted.current = true
     void fireplace(sound)
     setWelcome(false)
-    hintSet(!seen.length)
+    hintSet(!seen.length && !gallerySeen && !vinylSeen)
     cue('tap', sound)
   }
 
@@ -248,7 +271,7 @@ function App() {
         level,
         welcome ? 'welcome' : 'playing',
         paused ? 'paused' : '',
-        panel ? 'reading' : '',
+        viewing ? 'reading' : '',
         count ? 'count' : '',
         show ? 'show' : '',
       ].join(' ')}
@@ -270,11 +293,27 @@ function App() {
             level={level}
             bright={!locked}
             celebrate={show}
-            frozen={!!panel || paused}
+            frozen={viewing || paused}
+          />
+          <Garland
+            disabled={welcome || count}
+            opened={photo}
+            center={camera.center}
+            highlight={help && !gallerySeen}
+            onOpen={(index) => {
+              hintSet(false)
+              seeGallery(true)
+              setPhoto(index)
+              cue('tap', sound)
+            }}
           />
           <a
             id="vinyl"
-            className="object"
+            onClick={() => {
+              seeVinyl(true)
+              hintSet(false)
+            }}
+            className={'object' + (help && !vinylSeen ? ' marked' : '')}
             href={welcome || count ? undefined : recordPlayer.url}
             inert={welcome || count}
             draggable={false}
@@ -314,6 +353,7 @@ function App() {
                 disabled={welcome || count}
                 className={
                   'object ' +
+                  (help && available(id) ? 'marked ' : '') +
                   (seen.includes(id) ? 'seen ' : '') +
                   (id === 'gift' && !locked && !seen.includes(id)
                     ? 'ready '
@@ -369,12 +409,30 @@ function App() {
                 {ui.title[1]}
               </h1>
               <button className="action enter" onClick={enter}>
-                <span>{seen.length ? ui.resume : ui.enter}</span>
+                <span>
+                  {seen.length || gallerySeen || vinylSeen
+                    ? ui.resume
+                    : ui.enter}
+                </span>
                 <ChevronRight />
               </button>
             </header>
           )}
           <nav>
+            {!welcome && (
+              <button
+                className="help-mode"
+                aria-pressed={help}
+                aria-label={labels.hints}
+                title={labels.hints}
+                onClick={() => {
+                  hintSet(false)
+                  setHelp(!help)
+                }}
+              >
+                <CircleHelp />
+              </button>
+            )}
             <button
               aria-label={sound ? ui.mute : ui.enable}
               aria-pressed={sound}
@@ -431,13 +489,18 @@ function App() {
               )}
             </aside>
           </footer>
+          {doneNotice && (
+            <div className="hint" role="status">
+              {labels.done}
+            </div>
+          )}
           {hint && (
             <div className="hint">
               {ui.hint}
               <small>{ui.gestures}</small>
             </div>
           )}
-          {!panel && (show || count) && (
+          {!viewing && (show || count) && (
             <div role="status" className="banner">
               <Star />
               {count ? ui.ticking : ui.midnight}
@@ -445,6 +508,14 @@ function App() {
             </div>
           )}
         </>
+      )}
+      {photo !== null && (
+        <Viewer
+          index={photo}
+          setIndex={setPhoto}
+          flight={fly}
+          finish={() => setPhoto(null)}
+        />
       )}
       {panel && (
         <dialog

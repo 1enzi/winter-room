@@ -147,7 +147,7 @@ export function useCamera(welcome: boolean, counting: boolean) {
       // Chrome can suppress the first synthetic click immediately after a swipe.
       const target =
         e.target instanceof Element
-          ? e.target.closest<HTMLElement>('.object')
+          ? e.target.closest<HTMLElement>('.object,.print')
           : null
       if (
         e.pointerType === 'touch' &&
